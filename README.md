@@ -16,3 +16,6 @@ Download the latest APK from the [Releases](https://github.com/kbastomi/project-
 flutter pub get
 flutter build apk --release
 ```
+
+## License
+This project is licensed under the [MIT License](LICENSE).
