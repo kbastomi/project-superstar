@@ -41,12 +41,24 @@ class SuperstarApp extends StatelessWidget {
   }
 }
 
+enum TaskFrequency {
+  daily('Daily', '☀️', Color(0xFFFF9F43)),
+  weekly('Weekly', '📅', Color(0xFF9C6BFF)),
+  special('Special', '✨', Color(0xFFFF5C93));
+
+  const TaskFrequency(this.label, this.emoji, this.color);
+  final String label;
+  final String emoji;
+  final Color color;
+}
+
 class TaskItem {
   TaskItem({
     required this.id,
     required this.title,
     required this.points,
     required this.emoji,
+    this.frequency = TaskFrequency.daily,
     this.isDone = false,
   });
 
@@ -54,6 +66,7 @@ class TaskItem {
   final String title;
   final int points;
   final String emoji;
+  final TaskFrequency frequency;
   bool isDone;
 }
 
@@ -80,6 +93,7 @@ class SuperstarHomePage extends StatefulWidget {
 }
 
 class _SuperstarHomePageState extends State<SuperstarHomePage> {
+  TaskFrequency _selectedTab = TaskFrequency.daily;
   int _selectedFilter = 0; // 0 = All, 1 = To Do, 2 = Done
 
   final List<TaskItem> _tasks = [
@@ -88,19 +102,29 @@ class _SuperstarHomePageState extends State<SuperstarHomePage> {
       title: 'Finish math homework',
       points: 5,
       emoji: '📚',
+      frequency: TaskFrequency.daily,
     ),
     TaskItem(
       id: '2',
       title: 'Read for 15 minutes',
       points: 3,
       emoji: '📖',
+      frequency: TaskFrequency.daily,
       isDone: true,
     ),
     TaskItem(
       id: '3',
       title: 'Tidy up my desk',
-      points: 2,
+      points: 4,
       emoji: '🧹',
+      frequency: TaskFrequency.weekly,
+    ),
+    TaskItem(
+      id: '4',
+      title: 'Help make dinner with family',
+      points: 10,
+      emoji: '💖',
+      frequency: TaskFrequency.special,
     ),
   ];
 
@@ -119,13 +143,14 @@ class _SuperstarHomePageState extends State<SuperstarHomePage> {
   }
 
   List<TaskItem> get _filteredTasks {
+    final tabTasks = _tasks.where((t) => t.frequency == _selectedTab);
     if (_selectedFilter == 1) {
-      return _tasks.where((t) => !t.isDone).toList();
+      return tabTasks.where((t) => !t.isDone).toList();
     }
     if (_selectedFilter == 2) {
-      return _tasks.where((t) => t.isDone).toList();
+      return tabTasks.where((t) => t.isDone).toList();
     }
-    return _tasks;
+    return tabTasks.toList();
   }
 
   void _toggleTask(TaskItem task) {
@@ -161,6 +186,7 @@ class _SuperstarHomePageState extends State<SuperstarHomePage> {
     final titleController = TextEditingController();
     int selectedPoints = 3;
     String selectedEmoji = '📚';
+    TaskFrequency selectedFrequency = _selectedTab;
 
     showModalBottomSheet<void>(
       context: context,
@@ -173,7 +199,7 @@ class _SuperstarHomePageState extends State<SuperstarHomePage> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-            return Padding(
+            return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + bottomInset),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -213,6 +239,37 @@ class _SuperstarHomePageState extends State<SuperstarHomePage> {
                         borderSide: BorderSide.none,
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Task type',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF6B4C7A),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: TaskFrequency.values.map((freq) {
+                      final isSelected = selectedFrequency == freq;
+                      return ChoiceChip(
+                        label: Text('${freq.emoji} ${freq.label}'),
+                        selected: isSelected,
+                        selectedColor: freq.color.withValues(alpha: 0.22),
+                        backgroundColor: const Color(0xFFF8F1FA),
+                        side: BorderSide(
+                          color: isSelected
+                              ? freq.color
+                              : const Color(0xFFEBDCF2),
+                        ),
+                        onSelected: (_) {
+                          setModalState(() => selectedFrequency = freq);
+                        },
+                      );
+                    }).toList(),
                   ),
                   const SizedBox(height: 18),
                   const Text(
@@ -304,8 +361,10 @@ class _SuperstarHomePageState extends State<SuperstarHomePage> {
                               title: text,
                               points: selectedPoints,
                               emoji: selectedEmoji,
+                              frequency: selectedFrequency,
                             ),
                           );
+                          _selectedTab = selectedFrequency;
                         });
                         Navigator.of(sheetContext).pop();
                       },
@@ -436,6 +495,59 @@ class _SuperstarHomePageState extends State<SuperstarHomePage> {
                 ),
               ),
               const SizedBox(height: 16),
+              // Daily / Weekly / Special Tabs
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: const Color(0xFFEBDCF2),
+                    width: 1.5,
+                  ),
+                ),
+                child: Row(
+                  children: TaskFrequency.values.map((freq) {
+                    final isSelected = _selectedTab == freq;
+                    return Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedTab = freq),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? freq.color
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                freq.emoji,
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                freq.label,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : const Color(0xFF6B4C7A),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 12),
               // Filter Chips
               Row(
                 children: [
